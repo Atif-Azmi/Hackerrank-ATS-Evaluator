@@ -153,12 +153,21 @@ async function gh(text: string) {
   try {
     const [r, s] = await Promise.all([
       fetch(`https://api.github.com/users/${u}/repos?per_page=100&sort=pushed`, { headers: H }),
-      fetch(`https://api.github.com/search/issues?q=${encodeURIComponent(`author:${u} type:pr is:merged -user:${u}`)}&per_page=1`, { headers: H }),
+      fetch(`https://api.github.com/search/issues?q=${encodeURIComponent(`author:${u} type:pr is:merged -user:${u}`)}&per_page=10`, { headers: H }),
     ]);
     if (!r.ok) return { text: '', prs: null, user: u };
-    const repos: any[] = await r.json(); const prs: number | null = s.ok ? (await s.json()).total_count : null;
+    const repos: any[] = await r.json();
+    const sJson: any = s.ok ? await s.json() : null;
+    const prs: number | null = sJson ? sJson.total_count : null;
+    const osPrs = (sJson?.items || []).slice(0, 5).map((pr: any) => {
+      const repoName = String(pr.repository_url || '').split('/').slice(-2).join('/');
+      return `project: ${repoName} | project_type: open_source | merged_pr: ${pr.title}`;
+    });
     const t = `\n=== GITHUB DATA ===\nusername: ${u}\npublic_repos: ${repos.length}\nmerged_pull_requests_to_other_peoples_repos: ${prs ?? 'unknown'}\n` +
-      repos.filter(x => !x.fork).slice(0, 7).map(x => `project: ${x.name} | project_type: self_project | stars: ${x.stargazers_count} | language: ${x.language} | homepage: ${x.homepage || 'none'}`).join('\n');
+      [
+        ...osPrs,
+        ...repos.filter(x => !x.fork).slice(0, 7).map(x => `project: ${x.name} | project_type: self_project | stars: ${x.stargazers_count} | language: ${x.language} | homepage: ${x.homepage || 'none'}`),
+      ].join('\n');
     return { text: t, prs, user: u };
   } catch { return { text: '', prs: null, user: u }; }
 }
@@ -192,7 +201,7 @@ async function ai(text: string) {
   for (const k in MAX) { const v = Math.max(0, Math.min(MAX[k], Math.round(Number(a.scores?.[k]?.score) || 0))); rub[k] = { score: v, max: MAX[k], evidence: a.scores?.[k]?.evidence || '' }; sum += v; }
   const notes: string[] = [];
   if (g.prs === 0 && rub.open_source.score > 10 && !/gsoc|google summer of code/i.test(text)) { rub.open_source.score = 10; sum -= 0; notes.push('Open Source capped at 10: GitHub shows no merged PRs to other people\'s projects (rubric rule).'); }
-  sum = Object.values(rub).reduce((x: number, y: any) => x + y.score, 0);
+  sum = Object.values(rub).reduce<number>((x, y: any) => x + Number(y.score || 0), 0);
   const items = a.bonus_points?.items || {}; const bon: any = {}; let bs = 0;
   for (const k in ALLOWED) { let v = Math.round(Number(items[k]?.points) || 0); if (!ALLOWED[k].includes(v)) v = 0; bon[k] = { points: v, evidence: items[k]?.evidence || '' }; bs += v; }
   const rank = Number(items.orchestrate?.rank); const op = !rank ? 0 : rank <= 100 ? 4 : rank <= 200 ? 3 : rank <= 500 ? 1 : 0;
