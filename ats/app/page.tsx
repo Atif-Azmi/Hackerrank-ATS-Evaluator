@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { buildJakePdf } from '@/lib/jake';
 
 const tone = (s: number) => (s >= 80 ? 'good' : s >= 55 ? 'mid' : 'bad');
 
@@ -137,7 +138,6 @@ export default function Page() {
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Failed');
-      const { buildJakePdf } = await import('@/lib/jake');
       setJurl(URL.createObjectURL(await buildJakePdf(j)));
       setTimeout(() => pdfRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     } catch (e: any) {

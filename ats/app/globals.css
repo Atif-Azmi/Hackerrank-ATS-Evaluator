@@ -24,6 +24,8 @@
 
 html {
   scroll-behavior: smooth;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 body {
@@ -31,6 +33,7 @@ body {
   color: var(--tx);
   font-family: var(--font-sans), "Plus Jakarta Sans", Inter, system-ui, -apple-system, sans-serif;
   min-height: 100vh;
+  max-width: 100%;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
@@ -397,6 +400,8 @@ a.pill {
   border-radius: 12px;
   font-size: 13.5px;
   font-weight: 500;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .spin {
@@ -591,6 +596,12 @@ a.pill {
   align-items: start;
 }
 
+.grid-top > *,
+.grid-two > *,
+.grid > * {
+  min-width: 0;
+}
+
 .sticky-col {
   position: sticky;
   top: 84px;
@@ -601,6 +612,8 @@ a.pill {
   border: 1px solid var(--line);
   border-radius: 20px;
   padding: 26px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 14px 36px -20px rgba(21, 20, 18, 0.22);
 }
 

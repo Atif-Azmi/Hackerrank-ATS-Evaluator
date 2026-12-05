@@ -1,8 +1,9 @@
+import { jsPDF } from 'jspdf';
+
 /* Builds a real PDF in the "Jake's Resume" layout with clickable links. Runs in the browser. */
 const W = 612, H = 792, M = 40, CW = W - 2 * M;
 
 export async function buildJakePdf(d: any): Promise<Blob> {
-  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'letter' });
   let y = M + 6;
   const font = (st: string, sz: number) => { doc.setFont('times', st); doc.setFontSize(sz); };
