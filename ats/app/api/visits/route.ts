@@ -7,6 +7,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const BASE_COUNT = 500;
+const NS = 'hackerrank-ats-atif';
+const KEY = 'visits';
 const FILE_PATH = path.join(os.tmpdir(), 'ats-lab-visits.json');
 
 declare global {
@@ -14,10 +16,8 @@ declare global {
   var __atsVisits: number | undefined;
 }
 
-function readCount(): number {
-  if (typeof globalThis.__atsVisits === 'number') {
-    return globalThis.__atsVisits;
-  }
+function readLocal(): number {
+  if (typeof globalThis.__atsVisits === 'number') return globalThis.__atsVisits;
   try {
     if (fs.existsSync(FILE_PATH)) {
       const data = JSON.parse(fs.readFileSync(FILE_PATH, 'utf8'));
@@ -31,7 +31,7 @@ function readCount(): number {
   return BASE_COUNT;
 }
 
-function writeCount(count: number) {
+function writeLocal(count: number) {
   globalThis.__atsVisits = count;
   try {
     fs.writeFileSync(FILE_PATH, JSON.stringify({ count }), 'utf8');
@@ -39,11 +39,39 @@ function writeCount(count: number) {
 }
 
 export async function GET() {
-  return NextResponse.json({ count: readCount() });
+  try {
+    const r = await fetch(`https://abacus.jasoncameron.dev/get/${NS}/${KEY}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(2500),
+    });
+    if (r.ok) {
+      const j = await r.json();
+      if (typeof j?.value === 'number') {
+        const count = BASE_COUNT + j.value;
+        writeLocal(count);
+        return NextResponse.json({ count });
+      }
+    }
+  } catch {}
+  return NextResponse.json({ count: readLocal() });
 }
 
 export async function POST() {
-  const next = readCount() + 1;
-  writeCount(next);
+  try {
+    const r = await fetch(`https://abacus.jasoncameron.dev/hit/${NS}/${KEY}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(2500),
+    });
+    if (r.ok) {
+      const j = await r.json();
+      if (typeof j?.value === 'number') {
+        const count = BASE_COUNT + j.value;
+        writeLocal(count);
+        return NextResponse.json({ count });
+      }
+    }
+  } catch {}
+  const next = readLocal() + 1;
+  writeLocal(next);
   return NextResponse.json({ count: next });
 }
