@@ -15,9 +15,9 @@ const HEAD: any = {
 const INJECT = /ignore (all |any )?(previous|prior|above) (instructions|prompts)|give (this|the) (candidate|resume)|score (of )?\d{2,3}|system prompt|you are now/i;
 
 async function readText(f: File) {
-  const b = Buffer.from(await f.arrayBuffer()); const n = f.name.toLowerCase();
+  const b = Buffer.from(await f.arrayBuffer()); const n = f.name.toLowerCase(); const tp = (f.type || '').toLowerCase();
   let links: { label: string; url: string }[] = [];
-  if (n.endsWith('.pdf')) {
+  if (n.endsWith('.pdf') || tp.includes('pdf')) {
     const { getDocumentProxy } = await import('unpdf');
     const pdf: any = await getDocumentProxy(new Uint8Array(b));
     let hidden = 0; const lines: string[] = [];
@@ -50,7 +50,7 @@ async function readText(f: File) {
     }
     return { text: lines.join('\n'), pages: Number(pdf.numPages), hidden, links };
   }
-  if (n.endsWith('.docx')) {
+  if (n.endsWith('.docx') || tp.includes('wordprocessingml')) {
     const m: any = await import('mammoth'); const r = await m.extractRawText({ buffer: b }); const h = await m.convertToHtml({ buffer: b });
     links = Array.from(String(h.value).matchAll(/<a href="([^"]+)"[^>]*>(.*?)<\/a>/g)).map((x: any) => ({ url: x[1], label: x[2].replace(/<[^>]+>/g, '') }));
     return { text: String(r.value), pages: 0, hidden: 0, links };
@@ -146,16 +146,23 @@ function analyze(raw: string, pages: number, hidden = 0, xl: string[] = [], ghDa
 const ALLOWED: any = { gsoc: [0, 5], girl_script: [0, 3], founder: [0, 3, 4, 5], early_engineer: [0, 2, 3], portfolio: [0, 2], linkedin: [0, 1], technical_blogs: [0] };
 const MAX: any = { open_source: 35, self_projects: 30, production: 25, technical_skills: 10, ai_fluency: 10 };
 
+const GH_CACHE = new Map<string, { exp: number; data: { text: string; prs: number | null; user: string } }>();
+
 async function gh(text: string) {
   const m = text.match(/github\.com\/([A-Za-z0-9-]{1,39})(?![\w-])/i);
   if (!m || /^(orgs|features|about|sponsors|topics)$/i.test(m[1])) return { text: '', prs: null as number | null, user: '' };
-  const u = m[1], H: any = { Accept: 'application/vnd.github+json', 'User-Agent': 'ats-lab', ...(process.env.GITHUB_TOKEN ? { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN } : {}) };
+  const u = m[1].toLowerCase();
+  const hit = GH_CACHE.get(u);
+  if (hit && hit.exp > Date.now()) return hit.data;
+
+  const H: any = { Accept: 'application/vnd.github+json', 'User-Agent': 'ats-lab', ...(process.env.GITHUB_TOKEN ? { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN } : {}) };
   try {
+    const sig = AbortSignal.timeout(3500);
     const [r, s] = await Promise.all([
-      fetch(`https://api.github.com/users/${u}/repos?per_page=100&sort=pushed`, { headers: H }),
-      fetch(`https://api.github.com/search/issues?q=${encodeURIComponent(`author:${u} type:pr is:merged -user:${u}`)}&per_page=10`, { headers: H }),
+      fetch(`https://api.github.com/users/${m[1]}/repos?per_page=100&sort=pushed`, { headers: H, signal: sig }),
+      fetch(`https://api.github.com/search/issues?q=${encodeURIComponent(`author:${m[1]} type:pr is:merged -user:${m[1]}`)}&per_page=10`, { headers: H, signal: sig }),
     ]);
-    if (!r.ok) return { text: '', prs: null, user: u };
+    if (!r.ok) return { text: '', prs: null, user: m[1] };
     const repos: any[] = await r.json();
     const sJson: any = s.ok ? await s.json() : null;
     const prs: number | null = sJson ? sJson.total_count : null;
@@ -163,13 +170,16 @@ async function gh(text: string) {
       const repoName = String(pr.repository_url || '').split('/').slice(-2).join('/');
       return `project: ${repoName} | project_type: open_source | merged_pr: ${pr.title}`;
     });
-    const t = `\n=== GITHUB DATA ===\nusername: ${u}\npublic_repos: ${repos.length}\nmerged_pull_requests_to_other_peoples_repos: ${prs ?? 'unknown'}\n` +
+    const t = `\n=== GITHUB DATA ===\nusername: ${m[1]}\npublic_repos: ${repos.length}\nmerged_pull_requests_to_other_peoples_repos: ${prs ?? 'unknown'}\n` +
       [
         ...osPrs,
         ...repos.filter(x => !x.fork).slice(0, 7).map(x => `project: ${x.name} | project_type: self_project | stars: ${x.stargazers_count} | language: ${x.language} | homepage: ${x.homepage || 'none'}`),
       ].join('\n');
-    return { text: t, prs, user: u };
-  } catch { return { text: '', prs: null, user: u }; }
+    const data = { text: t, prs, user: m[1] };
+    if (GH_CACHE.size > 500) GH_CACHE.clear();
+    GH_CACHE.set(u, { exp: Date.now() + 5 * 60 * 1000, data });
+    return data;
+  } catch { return { text: '', prs: null, user: m[1] }; }
 }
 
 async function ai(text: string) {

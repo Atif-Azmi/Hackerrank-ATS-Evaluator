@@ -122,6 +122,84 @@ body::before {
   background: rgba(21, 20, 18, 0.07);
 }
 
+.visitor-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 12px/1 var(--font-mono), ui-monospace, monospace;
+  color: var(--tx);
+  background: #ebe7de;
+  border: 1px solid var(--line-strong);
+  padding: 7px 12px;
+  border-radius: 99px;
+  box-shadow: 0 2px 8px -4px rgba(21, 20, 18, 0.22);
+}
+
+.visitor-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 3px var(--good-soft);
+}
+
+.odometer {
+  display: inline-flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.digit-slot {
+  display: inline-block;
+  height: 1.15em;
+  line-height: 1.15em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.digit-val {
+  display: inline-block;
+  animation: digitRoll 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes digitRoll {
+  from {
+    transform: translateY(100%);
+    opacity: 0.25;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.footer-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.footer-links a {
+  color: var(--tx);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 4px 12px -8px rgba(21, 20, 18, 0.28);
+  transition: transform 0.16s, box-shadow 0.16s;
+}
+
+.footer-links a:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -8px rgba(21, 20, 18, 0.38);
+}
+
 /* Main container */
 .wrap {
   width: var(--container);
@@ -979,9 +1057,25 @@ footer {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 720px) {
+  .nav {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+  }
   .nav i {
     display: none;
+  }
+  .nav-links {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .nav-links a {
+    font-size: 12.5px;
+    padding: 5px 9px;
   }
   .cols {
     grid-template-columns: 1fr;

@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
 const tone = (s: number) => (s >= 80 ? 'good' : s >= 55 ? 'mid' : 'bad');
 
@@ -60,6 +60,21 @@ function Ring({ v, label }: { v: number; label: string }) {
   );
 }
 
+function RollingNumber({ value }: { value: number }) {
+  const chars = value.toLocaleString().split('');
+  return (
+    <span className="odometer">
+      {chars.map((ch, idx) => (
+        <span className="digit-slot" key={idx}>
+          <span className="digit-val" key={`${idx}-${ch}`}>
+            {ch}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export default function Page() {
   const [d, setD] = useState<any>(null);
   const [busy, setBusy] = useState(false);
@@ -70,6 +85,30 @@ export default function Page() {
   const [jurl, setJurl] = useState('');
   const [jb, setJb] = useState(false);
   const [jerr, setJerr] = useState('');
+  const [visits, setVisits] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const saved = Number(localStorage.getItem('ats_visits'));
+    if (saved >= 500) setVisits(saved);
+  }, []);
+
+  useEffect(() => {
+    const w = window as any;
+    if (!w.__atsVisitPromise) {
+      w.__atsVisitPromise = fetch('/api/visits', { method: 'POST', cache: 'no-store' }).then((r) => r.json());
+    }
+    let active = true;
+    w.__atsVisitPromise
+      .then((d: any) => {
+        if (!active || typeof d?.count !== 'number') return;
+        setVisits(d.count);
+        localStorage.setItem('ats_visits', String(d.count));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const STEPS = [
     'Parsing your resume',
@@ -116,19 +155,22 @@ export default function Page() {
     setStep(0);
     setJurl('');
     setJerr('');
-    const t0 = Date.now();
-    const tm = setInterval(() => setStep((x) => Math.min(x + 1, 4)), 1300);
+    const tm = setInterval(() => setStep((x) => Math.min(x + 1, 4)), 550);
     const fd = new FormData();
     fd.append('file', f);
     try {
       const r = await fetch('/api/analyze', { method: 'POST', body: fd });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || 'Failed');
-      await new Promise((res) => setTimeout(res, Math.max(0, 4200 - (Date.now() - t0))));
+      const raw = await r.text();
+      let j: any = null;
+      try {
+        j = JSON.parse(raw);
+      } catch {}
+      if (!r.ok) throw new Error(j?.error || (r.status === 413 ? 'File too large (max 4 MB)' : 'Analysis failed (' + r.status + ')'));
+      if (!j) throw new Error('Invalid server response');
       setD(j);
-      setTimeout(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+      setTimeout(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
     } catch (e: any) {
-      setErr(e.message);
+      setErr(e.message || 'Upload failed — check file size and try again.');
     }
     clearInterval(tm);
     setBusy(false);
@@ -156,6 +198,18 @@ export default function Page() {
           <a href="#score">Check</a>
           <a href="#how">How it scores</a>
           <a href="#faq">FAQ</a>
+          <a href="https://atif-dev.cv" target="_blank" rel="noopener noreferrer">
+            atif-dev.cv ↗
+          </a>
+          <a href="https://github.com/Atif-Azmi" target="_blank" rel="noopener noreferrer">
+            GitHub ↗
+          </a>
+          {visits !== null && (
+            <span className="visitor-pill" title="Live visitor counter">
+              <span className="visitor-dot" />
+              <RollingNumber value={visits} /> visits
+            </span>
+          )}
         </div>
       </nav>
 
@@ -246,7 +300,16 @@ export default function Page() {
                   </div>
                 </>
               )}
-              <input ref={ref} type="file" hidden accept=".pdf,.docx,.txt" onChange={(e) => go(e.target.files?.[0])} />
+              <input
+                ref={ref}
+                type="file"
+                hidden
+                accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                onChange={(e) => {
+                  go(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
             </div>
           </div>
         </section>
@@ -547,7 +610,25 @@ export default function Page() {
         </details>
       </section>
 
-      <footer>ATS Lab · based on HackerRank&apos;s open-source hiring-agent</footer>
+      <footer>
+        <div>
+          ATS Lab · based on HackerRank&apos;s open-source hiring-agent
+          {visits !== null && (
+            <>
+              {' '}
+              · <RollingNumber value={visits} /> total visits
+            </>
+          )}
+        </div>
+        <div className="footer-links">
+          <a href="https://atif-dev.cv" target="_blank" rel="noopener noreferrer">
+            Portfolio · atif-dev.cv ↗
+          </a>
+          <a href="https://github.com/Atif-Azmi" target="_blank" rel="noopener noreferrer">
+            GitHub · @Atif-Azmi ↗
+          </a>
+        </div>
+      </footer>
     </>
   );
 }
