@@ -85,6 +85,7 @@ export default function Page() {
   const [jurl, setJurl] = useState('');
   const [jb, setJb] = useState(false);
   const [jerr, setJerr] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
   const [visits, setVisits] = useState<number | null>(null);
 
   useLayoutEffect(() => {
@@ -150,14 +151,16 @@ export default function Page() {
   async function go(f?: File) {
     if (!f) return;
     setBusy(true);
+    setAiBusy(false);
     setErr('');
     setD(null);
     setStep(0);
     setJurl('');
     setJerr('');
-    const tm = setInterval(() => setStep((x) => Math.min(x + 1, 4)), 550);
+    const tm = setInterval(() => setStep((x) => Math.min(x + 1, 4)), 250);
     const fd = new FormData();
     fd.append('file', f);
+    fd.append('fast', '1');
     try {
       const r = await fetch('/api/analyze', { method: 'POST', body: fd });
       const raw = await r.text();
@@ -168,7 +171,25 @@ export default function Page() {
       if (!r.ok) throw new Error(j?.error || (r.status === 413 ? 'File too large (max 4 MB)' : 'Analysis failed (' + r.status + ')'));
       if (!j) throw new Error('Invalid server response');
       setD(j);
-      setTimeout(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+      clearInterval(tm);
+      setBusy(false);
+      setTimeout(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+
+      if (j.source) {
+        setAiBusy(true);
+        fetch('/api/rubric', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: j.source }),
+        })
+          .then((rr) => rr.json())
+          .then((aj) => {
+            setD((prev: any) => (prev ? { ...prev, ai: aj.ai || null, aiError: aj.aiError || '' } : prev));
+          })
+          .catch(() => {})
+          .finally(() => setAiBusy(false));
+        return;
+      }
     } catch (e: any) {
       setErr(e.message || 'Upload failed — check file size and try again.');
     }
@@ -546,6 +567,14 @@ export default function Page() {
                     </>
                   )}
                 </div>
+              </div>
+            ) : aiBusy ? (
+              <div className="card" style={{ textAlign: 'center', padding: '34px 26px' }}>
+                <div className="spin" />
+                <h3 style={{ marginBottom: 6 }}>Evaluating HackerRank 130-point AI rubric…</h3>
+                <p className="note" style={{ marginTop: 0 }}>
+                  Your ATS score is ready above; grading Open Source, Self Projects, Production, Skills &amp; AI Fluency.
+                </p>
               </div>
             ) : (
               <div className="card">
