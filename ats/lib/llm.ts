@@ -2,7 +2,7 @@ export async function llmJson(system: string, user: string) {
   const gk = process.env.GEMINI_API_KEY, ok = process.env.OPENAI_API_KEY, ak = process.env.ANTHROPIC_API_KEY;
   const p = process.env.LLM_PROVIDER || (gk ? 'gemini' : ok ? 'openai' : ak ? 'anthropic' : '');
   const cfg: any = ({
-    gemini: { u: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', k: gk, m: 'gemini-3.8-flash', fb: 'gemini-3.5-flash-lite' },
+    gemini: { u: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', k: gk, m: 'gemini-3.5-flash-lite', fb: 'gemini-3.8-flash' },
     openai: { u: 'https://api.openai.com/v1/chat/completions', k: ok, m: 'gpt-4o-mini' },
     anthropic: { u: 'https://api.anthropic.com/v1/chat/completions', k: ak, m: 'claude-haiku-4-5' },
   } as any)[p];
@@ -15,7 +15,7 @@ export async function llmJson(system: string, user: string) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.k },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(50000),
     });
   };
 
