@@ -758,6 +758,10 @@ a.pill {
   word-break: break-word;
 }
 
+.kv > span {
+  flex-shrink: 0;
+}
+
 .kv:last-child {
   border-bottom: 0;
   padding-bottom: 0;
