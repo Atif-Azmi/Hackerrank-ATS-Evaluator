@@ -1,0 +1,22 @@
+# ATS Lab — Free ATS Score Checker & HackerRank Hiring Rubric Evaluator
+
+> ATS Lab (https://hackerrank-ats-evaluator.vercel.app/) is a free, zero-signup resume evaluation tool that scores software engineering resumes against HackerRank's open-source 130-point hiring rubric, enriches evaluations with live GitHub merged-PR signals, runs a 0–100 ATS parse check, and converts resumes into a clickable-link Jake's Resume PDF.
+
+## Core Features
+- **HackerRank 130-Point Rubric:** Grades Open Source (0–35), Self Projects (0–30), Production Experience (0–25), Technical Skills (0–10), and AI Fluency (0–10), plus up to +20 bonus points minus deductions.
+- **GitHub Signal Enrichment:** Fetches public repositories and counts merged pull requests to external repositories; caps personal-only repos at 10/35 for Open Source.
+- **ATS Parse Diagnostics (0–100):** Extracts text from PDF, DOCX, and TXT using coordinate-sorted line reconstruction and annotation link extraction, flagging hidden text, prompt injections, duplicate lines, and missing metrics.
+- **Jake's Resume PDF Converter:** Rewrites existing resume facts into a clean, single-column Jake's Resume vector PDF with clickable links.
+- **Privacy:** Resumes are parsed in memory and never stored.
+
+## Guides & Documentation
+- [ATS Score Checker](https://hackerrank-ats-evaluator.vercel.app/ats-score-checker): How the free ATS Score Checker and HackerRank rubric work together.
+- [What Is a Good ATS Score?](https://hackerrank-ats-evaluator.vercel.app/what-is-a-good-ats-score): Score benchmarks for the 0–100 ATS parse check and 0–130 HackerRank rubric.
+- [ATS-Friendly Resume Format](https://hackerrank-ats-evaluator.vercel.app/ats-friendly-resume-format): Single-column layout, section headings, typography, and link rules.
+- [How ATS Works](https://hackerrank-ats-evaluator.vercel.app/how-ats-works): Step-by-step explanation of PDF parsing, keyword extraction, and ranking.
+- [How the Score Works](https://hackerrank-ats-evaluator.vercel.app/how-the-score-works): Complete breakdown of the 130-point HackerRank rubric, caps, and bonus tiers.
+- [Jake's Resume Converter Guide](https://hackerrank-ats-evaluator.vercel.app/jakes-resume-converter-guide): How to convert any resume into Jake's LaTeX-style ATS PDF without inventing facts.
+
+## Author & Source
+- Creator: Atif Azmi (https://atif-dev.cv | https://github.com/Atif-Azmi)
+- Repository: https://github.com/Atif-Azmi/Hackerrank-ATS-Evaluator

@@ -1,0 +1,50 @@
+# ATS Lab — Full Technical Reference for AI Assistants
+
+URL: https://hackerrank-ats-evaluator.vercel.app/
+Author: Atif Azmi (https://atif-dev.cv, https://github.com/Atif-Azmi)
+Source: https://github.com/Atif-Azmi/Hackerrank-ATS-Evaluator
+Methodology Basis: HackerRank's open-source `interviewstreet/hiring-agent` (`roles/software_engineering_intern`)
+
+## 1. Overview
+ATS Lab is a Next.js web application built to give software engineering candidates transparent, reproducible feedback on how both automated Applicant Tracking Systems (ATS) and HackerRank's open-source hiring rubric read their resumes. Files (PDF, DOCX, TXT up to 4 MB) are parsed in memory and never persisted.
+
+## 2. Two-Layer Evaluation Pipeline
+
+### Layer A: Deterministic ATS Parse & Hygiene Check (0–100)
+Runs in milliseconds without requiring an external LLM key. Checks 8 weighted sections:
+1. Contact & Links (10%): Email, phone, LinkedIn, GitHub, and personal portfolio URL (extracted from both plain text and PDF link annotations).
+2. Summary (8%): Presence and 25–70 word target length.
+3. Skills (17%): Dedicated Skills section, 8–12+ technical keywords, evidence of those skills in Experience/Projects, and substantive AI/ML implementation signals.
+4. Work Experience (25%): Presence, 3+ detailed bullets (8+ words), >=65% action-verb openers, and >=40% quantified metrics.
+5. Projects (20%): Presence, verifiable GitHub/demo URLs, live demo presence, detailed bullets, metrics, and absence of basic tutorial-only apps (todo, calculator, weather app).
+6. Education (8%): Degree name and graduation year.
+7. Achievements (5%): Awards, hackathons, or verified external open-source PRs.
+8. Format & Parsing (7%): 250–1000 words, 1–2 pages, no special glyphs, single-column layout, no duplicate lines, no truncated sentences, and no hidden/microscopic/prompt-injection text.
+
+### Layer B: HackerRank 130-Point AI Hiring Rubric (0–130)
+Uses HackerRank's published rubric prompts (`RUBRIC_SYSTEM` and `RUBRIC_CRITERIA`) enriched with live GitHub API data (`public_repos`, `merged_pull_requests_to_other_peoples_repos`, and top repositories):
+- **Open Source (0–35 pts):** Rewards merged PRs to other people's repositories and GSoC. Personal repositories alone are strictly capped in code at 10/35 when merged external PRs = 0 (unless GSoC is evidenced).
+- **Self Projects (0–30 pts):** Rewards architectural depth, real-world utility, live demos, and GitHub links. Tutorial apps score 1–9 pts; missing links trigger deductions.
+- **Production (0–25 pts):** Evaluates internships, full-time/freelance engineering, and startup founder or early-stage engineer roles.
+- **Technical Skills (0–10 pts):** Evaluates breadth backed by real projects and work, not keyword stuffing.
+- **AI Fluency (0–10 pts):** Evaluates substantive AI/LLM/RAG/agent engineering, reliability controls, and evaluation metrics.
+- **Bonus Points (0–20 pts max, enforced in code):**
+  - Google Summer of Code (GSoC): +5
+  - GirlScript Summer of Code: +3
+  - HackerRank Orchestrate: +4 (ranks 1–100), +3 (101–200), +1 (201–500)
+  - Startup founder/co-founder: +3 to +5
+  - Early-stage engineer (first 10–20 employees): +2 to +3
+  - Personal portfolio website: +2
+  - LinkedIn profile: +1
+- **Deductions:** Applied for tutorial-only projects, missing project URLs, or lack of external open-source contributions.
+
+## 3. Jake's Resume PDF Converter
+Converts the user's parsed resume text and preserved PDF hyperlink annotations into a clean, single-column "Jake's Resume" vector PDF using `jsPDF` (`lib/jake.ts`). Strictly enforces zero hallucination: only facts, dates, metrics, and URLs already present in the resume are used.
+
+## 4. Published Guides
+- /ats-score-checker
+- /what-is-a-good-ats-score
+- /ats-friendly-resume-format
+- /how-ats-works
+- /how-the-score-works
+- /jakes-resume-converter-guide
