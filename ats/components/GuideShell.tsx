@@ -10,6 +10,7 @@ interface GuideShellProps {
 }
 
 const GUIDES = [
+  { href: '/hackerrank-ats-resume-checker', label: 'HackerRank ATS Resume Checker' },
   { href: '/ats-score-checker', label: 'ATS Score Checker Guide' },
   { href: '/what-is-a-good-ats-score', label: 'What Is a Good ATS Score?' },
   { href: '/ats-friendly-resume-format', label: 'ATS-Friendly Resume Format' },

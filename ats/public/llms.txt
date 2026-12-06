@@ -10,6 +10,7 @@
 - **Privacy:** Resumes are parsed in memory and never stored.
 
 ## Guides & Documentation
+- [HackerRank ATS Resume Checker](https://hackerrank-ats-evaluator.vercel.app/hackerrank-ats-resume-checker): How the open-source 130-point HackerRank rubric scores engineers (not affiliated with HackerRank).
 - [ATS Score Checker](https://hackerrank-ats-evaluator.vercel.app/ats-score-checker): How the free ATS Score Checker and HackerRank rubric work together.
 - [What Is a Good ATS Score?](https://hackerrank-ats-evaluator.vercel.app/what-is-a-good-ats-score): Score benchmarks for the 0–100 ATS parse check and 0–130 HackerRank rubric.
 - [ATS-Friendly Resume Format](https://hackerrank-ats-evaluator.vercel.app/ats-friendly-resume-format): Single-column layout, section headings, typography, and link rules.
