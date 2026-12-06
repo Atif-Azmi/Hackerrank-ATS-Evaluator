@@ -197,6 +197,15 @@ export default function Page() {
     setBusy(false);
   }
 
+  const hrPct = d?.ai ? Math.round((Math.max(0, d.ai.total) / 130) * 100) : 0;
+  const hrVerdict = (t: number) =>
+    t >= 95
+      ? ['Strong', 'Top-tier profile on HackerRank’s hiring rubric — high open-source, project, and production signal.']
+      : t >= 75
+        ? ['Competitive', 'Solid HackerRank rubric score. Strengthening open-source PRs or project metrics will push you higher.']
+        : t >= 50
+          ? ['Needs work', 'Passes basic cutoff, but ranks behind candidates with external PRs, live demos, and metrics.']
+          : ['Below cutoff', 'Low evidence on open-source, projects, or production experience. Fix the top recommendations below.'];
   const fixes = d
     ? d.sections
         .flatMap((s: any) => s.issues.map((i: any) => ({ ...i, sec: s.label })))
@@ -370,13 +379,39 @@ export default function Page() {
           <div className="results-shell" id="results">
             <div className="grid-top">
               <div className="card sticky-col">
-                <h3>ATS score</h3>
-                <Ring v={d.score} label="/ 100 ATS" />
-                <div className="verdict">
-                  <b className={'t-' + tone(d.score)}>{verdict(d.score)[0]}</b>
-                  <p>{verdict(d.score)[1]}</p>
-                  <div className="potential-pill">Potential lift: ≈ {potential}/100</div>
-                </div>
+                {d.ai ? (
+                  <>
+                    <h3>HackerRank rubric score</h3>
+                    <Ring v={hrPct} label={d.ai.total + ' / 130'} />
+                    <div className="verdict">
+                      <b className={'t-' + tone(hrPct)}>{hrVerdict(d.ai.total)[0]}</b>
+                      <p>{hrVerdict(d.ai.total)[1]}</p>
+                      <div className="potential-pill">
+                        ATS Parse Health: {d.score}/100 · Bonus +{d.ai.bonusTotal}/20
+                      </div>
+                    </div>
+                  </>
+                ) : aiBusy ? (
+                  <>
+                    <h3>HackerRank rubric score</h3>
+                    <div className="gauge sk" />
+                    <div className="verdict">
+                      <b>Scoring on HackerRank Rubric…</b>
+                      <p>Checking GitHub PRs, projects, production &amp; AI fluency (/130).</p>
+                      <div className="potential-pill">ATS Parse Health: {d.score}/100</div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h3>ATS parse score (no AI key)</h3>
+                    <Ring v={d.score} label="/ 100 ATS" />
+                    <div className="verdict">
+                      <b className={'t-' + tone(d.score)}>{verdict(d.score)[0]}</b>
+                      <p>{verdict(d.score)[1]}</p>
+                      <div className="potential-pill">Potential lift: ≈ {potential}/100</div>
+                    </div>
+                  </>
+                )}
                 {d.flags.map((f: string, i: number) => (
                   <p key={i} className="err">
                     ⚠ {f}
@@ -428,43 +463,86 @@ export default function Page() {
               </div>
 
               <div className="card">
-                <h3>Score by resume section</h3>
-                {d.sections.map((s: any) => {
-                  const isOpen = open === s.key || (s.issues.length > 0 && open === '' && s.score < 55);
-                  return (
-                    <div className="sec" key={s.key} onClick={() => setOpen(open === s.key ? '' : s.key)}>
-                      <div className="row">
-                        <span>
-                          {s.label}{' '}
-                          <small style={{ color: 'var(--mu)', fontWeight: 400 }}>· weight {s.weight}%</small>
-                        </span>
-                        <span className={'score-pill ' + tone(s.score)}>{s.score}/100</span>
-                      </div>
-                      <p className="note" style={{ marginTop: 0, marginBottom: 10 }}>
-                        {INFO[s.key]}
+                {d.ai ? (
+                  <>
+                    <h3>HackerRank rubric breakdown (/130)</h3>
+                    {Object.entries(d.ai.rubric).map(([k, v]: any) => {
+                      const pct = Math.round((v.score / v.max) * 100);
+                      return (
+                        <div className="sec" key={k}>
+                          <div className="row">
+                            <span style={{ textTransform: 'capitalize' }}>{k.replace(/_/g, ' ')}</span>
+                            <span className={'score-pill ' + tone(pct)}>
+                              {v.score}/{v.max}
+                            </span>
+                          </div>
+                          <div className="bar">
+                            <i className={tone(pct)} style={{ width: pct + '%' }} />
+                          </div>
+                          <p className="note">{v.evidence}</p>
+                        </div>
+                      );
+                    })}
+                    <p className="note">
+                      <b>Bonus:</b> +{d.ai.bonusTotal} / 20 · <b>Deductions:</b> {d.ai.deductions.total}.{' '}
+                      {d.ai.deductions.reasons}
+                    </p>
+                    {d.ai.notes?.length > 0 && (
+                      <p className="note" style={{ color: 'var(--mid)' }}>
+                        {d.ai.notes.join(' ')}
                       </p>
-                      <div className="bar">
-                        <i className={tone(s.score)} style={{ width: s.score + '%' }} />
-                      </div>
-                      {isOpen && (
-                        <div className="iss">
-                          {s.issues.length ? (
-                            s.issues.map((i: any, k: number) => (
-                              <div key={k}>
-                                <span className="gain">+{i.gain} pts</span>
-                                <b>{i.issue}</b>
-                                <small>{i.tip}</small>
-                              </div>
-                            ))
-                          ) : (
-                            <div style={{ borderColor: 'var(--good)' }}>Looks great — nothing to fix here.</div>
+                    )}
+                  </>
+                ) : aiBusy ? (
+                  <div style={{ textAlign: 'center', padding: '48px 20px' }}>
+                    <div className="spin" />
+                    <h3 style={{ marginBottom: 8 }}>Evaluating HackerRank 130-point rubric…</h3>
+                    <p className="note" style={{ marginTop: 0 }}>
+                      Grading Open Source (/35), Self Projects (/30), Production (/25), Technical Skills (/10) &amp; AI
+                      Fluency (/10).
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <h3>ATS parse check (add AI key for HackerRank /130 rubric)</h3>
+                    {d.sections.map((s: any) => {
+                      const isOpen = open === s.key || (s.issues.length > 0 && open === '' && s.score < 55);
+                      return (
+                        <div className="sec" key={s.key} onClick={() => setOpen(open === s.key ? '' : s.key)}>
+                          <div className="row">
+                            <span>
+                              {s.label}{' '}
+                              <small style={{ color: 'var(--mu)', fontWeight: 400 }}>· weight {s.weight}%</small>
+                            </span>
+                            <span className={'score-pill ' + tone(s.score)}>{s.score}/100</span>
+                          </div>
+                          <p className="note" style={{ marginTop: 0, marginBottom: 10 }}>
+                            {INFO[s.key]}
+                          </p>
+                          <div className="bar">
+                            <i className={tone(s.score)} style={{ width: s.score + '%' }} />
+                          </div>
+                          {isOpen && (
+                            <div className="iss">
+                              {s.issues.length ? (
+                                s.issues.map((i: any, k: number) => (
+                                  <div key={k}>
+                                    <span className="gain">+{i.gain} pts</span>
+                                    <b>{i.issue}</b>
+                                    <small>{i.tip}</small>
+                                  </div>
+                                ))
+                              ) : (
+                                <div style={{ borderColor: 'var(--good)' }}>Looks great — nothing to fix here.</div>
+                              )}
+                            </div>
                           )}
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
-                <p className="note">Click any section to expand or collapse its issues.</p>
+                      );
+                    })}
+                    <p className="note">Click any section to expand or collapse its issues.</p>
+                  </>
+                )}
               </div>
             </div>
 
@@ -488,104 +566,63 @@ export default function Page() {
               {jurl && <iframe className="pdf" src={jurl} title="Jake's Resume PDF Preview" />}
             </div>
 
-            <div className="card">
-              <h3>Fix these first — biggest score gains</h3>
-              {fixes.length ? (
-                fixes.map((f: any, i: number) => (
+            {d.ai && (
+              <div className="card">
+                <h3>AI recommendations &amp; rewrites</h3>
+                {d.ai.improvements.map((m: any, i: number) => (
                   <div className="fix" key={i}>
-                    <span className="pts">+{f.gain}</span>
+                    <span className="pts">#{i + 1}</span>
                     <div>
                       <b>
-                        {f.sec}: {f.issue}
+                        {m.section}: {m.issue}
                       </b>
-                      <span className={'tag ' + impact(f.gain)[1]}>{impact(f.gain)[0]} impact</span>
-                      <small>{f.tip}</small>
+                      <small>{m.fix}</small>
+                      {m.rewrite_example && <div className="ex">{m.rewrite_example}</div>}
                     </div>
                   </div>
-                ))
-              ) : (
-                <p className="note">No major issues found.</p>
-              )}
-            </div>
+                ))}
+                {d.ai.strengths.length > 0 && (
+                  <>
+                    <h3 style={{ marginTop: 22 }}>Strengths</h3>
+                    <div className="chips">
+                      {d.ai.strengths.map((s: string, i: number) => (
+                        <span className="chip" key={i}>
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
 
             <details className="card">
-              <summary>What an ATS reads from your file (first lines)</summary>
+              <summary>ATS parse diagnostics ({d.score}/100) &amp; raw text</summary>
+              <div style={{ marginTop: 14 }}>
+                {fixes.length > 0 && (
+                  <>
+                    <h3 style={{ marginBottom: 10 }}>Formatting &amp; parsing fixes</h3>
+                    {fixes.map((f: any, i: number) => (
+                      <div className="fix" key={i}>
+                        <span className="pts">+{f.gain}</span>
+                        <div>
+                          <b>
+                            {f.sec}: {f.issue}
+                          </b>
+                          <span className={'tag ' + impact(f.gain)[1]}>{impact(f.gain)[0]} impact</span>
+                          <small>{f.tip}</small>
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
               <pre className="pre">{d.preview}</pre>
               <p className="note">
                 If sections look scrambled or missing here, a real ATS will see the same — switch to a single-column,
                 text-based PDF.
               </p>
             </details>
-
-            {d.ai ? (
-              <div className="grid-two">
-                <div className="card">
-                  <h3>HackerRank rubric</h3>
-                  <Ring v={Math.round((Math.max(0, d.ai.total) / 130) * 100)} label={d.ai.total + ' / 130'} />
-                  {Object.entries(d.ai.rubric).map(([k, v]: any) => (
-                    <div className="sec" key={k}>
-                      <div className="row">
-                        <span style={{ textTransform: 'capitalize' }}>{k.replace(/_/g, ' ')}</span>
-                        <span className={'score-pill ' + tone((v.score / v.max) * 100)}>
-                          {v.score}/{v.max}
-                        </span>
-                      </div>
-                      <div className="bar">
-                        <i className={tone((v.score / v.max) * 100)} style={{ width: (v.score / v.max) * 100 + '%' }} />
-                      </div>
-                      <p className="note">{v.evidence}</p>
-                    </div>
-                  ))}
-                  <p className="note">
-                    Bonus +{d.ai.bonusTotal} (max 20) · Deductions {d.ai.deductions.total}. {d.ai.deductions.reasons}
-                  </p>
-                </div>
-                <div className="card">
-                  <h3>AI recommendations &amp; rewrites</h3>
-                  {d.ai.improvements.map((m: any, i: number) => (
-                    <div className="fix" key={i}>
-                      <span className="pts">#{i + 1}</span>
-                      <div>
-                        <b>
-                          {m.section}: {m.issue}
-                        </b>
-                        <small>{m.fix}</small>
-                        {m.rewrite_example && <div className="ex">{m.rewrite_example}</div>}
-                      </div>
-                    </div>
-                  ))}
-                  {d.ai.strengths.length > 0 && (
-                    <>
-                      <h3 style={{ marginTop: 22 }}>Strengths</h3>
-                      <div className="chips">
-                        {d.ai.strengths.map((s: string, i: number) => (
-                          <span className="chip" key={i}>
-                            {s}
-                          </span>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-            ) : aiBusy ? (
-              <div className="card" style={{ textAlign: 'center', padding: '34px 26px' }}>
-                <div className="spin" />
-                <h3 style={{ marginBottom: 6 }}>Evaluating HackerRank 130-point AI rubric…</h3>
-                <p className="note" style={{ marginTop: 0 }}>
-                  Your ATS score is ready above; grading Open Source, Self Projects, Production, Skills &amp; AI Fluency.
-                </p>
-              </div>
-            ) : (
-              <div className="card">
-                <h3>AI rubric</h3>
-                <p className="note">
-                  {d.aiError
-                    ? 'AI step failed: ' + d.aiError
-                    : 'Add GEMINI_API_KEY (or OPENAI_API_KEY / ANTHROPIC_API_KEY) in .env.local or Vercel env vars to unlock the HackerRank 130-point rubric, AI extraction and bullet rewrites.'}
-                </p>
-              </div>
-            )}
           </div>
         )}
       </main>
