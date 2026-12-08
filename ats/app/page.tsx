@@ -208,6 +208,12 @@ export default function Page() {
           ? ['Needs work', 'Passes basic cutoff, but ranks behind candidates with external PRs, live demos, and metrics.']
           : ['Below cutoff', 'Low evidence on open-source, projects, or production experience. Fix the top recommendations below.'];
   const refreshVisits = () => {
+    setVisits((prev) => {
+      if (prev === null) return prev;
+      const next = prev + 1;
+      localStorage.setItem('ats_visits', String(next));
+      return next;
+    });
     setTimeout(() => {
       fetch('/api/visits', { cache: 'no-store' })
         .then((r) => r.json())
@@ -218,7 +224,7 @@ export default function Page() {
           }
         })
         .catch(() => { });
-    }, 350);
+    }, 1500);
   };
 
   const fixes = d
