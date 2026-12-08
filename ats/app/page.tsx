@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { buildJakePdf } from '@/lib/jake';
+import LiveUsers from '@/components/LiveUsers';
 
 const tone = (s: number) => (s >= 80 ? 'good' : s >= 55 ? 'mid' : 'bad');
 
@@ -234,12 +235,7 @@ export default function Page() {
           <a href="https://github.com/Atif-Azmi" target="_blank" rel="noopener noreferrer">
             GitHub ↗
           </a>
-          {visits !== null && (
-            <span className="visitor-pill" title="Live visitor counter">
-              <span className="visitor-dot" />
-              <RollingNumber value={visits} /> visits
-            </span>
-          )}
+          <LiveUsers />
         </div>
       </nav>
 
