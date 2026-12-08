@@ -107,7 +107,7 @@ export default function Page() {
         setVisits(d.count);
         localStorage.setItem('ats_visits', String(d.count));
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -168,7 +168,7 @@ export default function Page() {
       let j: any = null;
       try {
         j = JSON.parse(raw);
-      } catch {}
+      } catch { }
       if (!r.ok) throw new Error(j?.error || (r.status === 413 ? 'File too large (max 4 MB)' : 'Analysis failed (' + r.status + ')'));
       if (!j) throw new Error('Invalid server response');
       setD(j);
@@ -187,7 +187,7 @@ export default function Page() {
           .then((aj) => {
             setD((prev: any) => (prev ? { ...prev, ai: aj.ai || null, aiError: aj.aiError || '' } : prev));
           })
-          .catch(() => {})
+          .catch(() => { })
           .finally(() => setAiBusy(false));
         return;
       }
@@ -207,11 +207,25 @@ export default function Page() {
         : t >= 50
           ? ['Needs work', 'Passes basic cutoff, but ranks behind candidates with external PRs, live demos, and metrics.']
           : ['Below cutoff', 'Low evidence on open-source, projects, or production experience. Fix the top recommendations below.'];
+  const refreshVisits = () => {
+    setTimeout(() => {
+      fetch('/api/visits', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => {
+          if (typeof d?.count === 'number') {
+            setVisits((prev) => (prev === null || d.count > prev ? d.count : prev));
+            localStorage.setItem('ats_visits', String(d.count));
+          }
+        })
+        .catch(() => { });
+    }, 350);
+  };
+
   const fixes = d
     ? d.sections
-        .flatMap((s: any) => s.issues.map((i: any) => ({ ...i, sec: s.label })))
-        .sort((a: any, b: any) => b.gain - a.gain)
-        .slice(0, 8)
+      .flatMap((s: any) => s.issues.map((i: any) => ({ ...i, sec: s.label })))
+      .sort((a: any, b: any) => b.gain - a.gain)
+      .slice(0, 8)
     : [];
   const potential = d ? Math.min(100, Math.round(d.score + fixes.reduce((a: number, x: any) => a + x.gain, 0))) : 0;
   const ex = d?.extracted || {};
@@ -235,7 +249,7 @@ export default function Page() {
           <a href="https://github.com/Atif-Azmi" target="_blank" rel="noopener noreferrer">
             GitHub ↗
           </a>
-          <LiveUsers />
+          <LiveUsers onJoin={refreshVisits} />
           {visits !== null && (
             <span className="visitor-pill" title="Total visits">
               <RollingNumber value={visits} /> visits

@@ -18,7 +18,7 @@ function getPresenceKey(): string {
   }
 }
 
-export default function LiveUsers() {
+export default function LiveUsers({ onJoin }: { onJoin?: () => void }) {
   const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
@@ -111,7 +111,9 @@ export default function LiveUsers() {
         if (msg.event === 'presence_diff') {
           const joins = msg.payload?.joins || {};
           const leaves = msg.payload?.leaves || {};
+          let newExternalJoin = false;
           for (const [k, v] of Object.entries(joins)) {
+            if (!presenceState[k] && k !== visitorId) newExternalJoin = true;
             presenceState[k] = v as { metas: any[] };
           }
           for (const [k, v] of Object.entries(leaves)) {
@@ -126,8 +128,9 @@ export default function LiveUsers() {
             }
           }
           recompute();
+          if (newExternalJoin) onJoin?.();
         }
-      } catch {}
+      } catch { }
     };
 
     ws.onerror = () => {
@@ -148,7 +151,7 @@ export default function LiveUsers() {
           ws.send(JSON.stringify({ topic: CHANNEL_TOPIC, event: 'phx_leave', payload: {}, ref: String(refCounter++) }));
         }
         ws.close();
-      } catch {}
+      } catch { }
     };
 
     window.addEventListener('beforeunload', cleanup);
