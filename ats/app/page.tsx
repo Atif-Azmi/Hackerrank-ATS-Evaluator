@@ -236,6 +236,11 @@ export default function Page() {
             GitHub ↗
           </a>
           <LiveUsers />
+          {visits !== null && (
+            <span className="visitor-pill" title="Total visits">
+              <RollingNumber value={visits} /> visits
+            </span>
+          )}
         </div>
       </nav>
 
